@@ -1,71 +1,34 @@
-import java.io.*;
-import java.util.*;
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.IOException;
 
 public class Main {
+
     public static void main(String[] args) throws IOException {
-        // Чтение файла
-        BufferedReader br = new BufferedReader(new FileReader("lis-input.txt"));
-
-        String firstLine = br.readLine();
-        if (firstLine == null || firstLine.trim().isEmpty()) return;
-        int n = Integer.parseInt(firstLine.trim());
-
-        int[] a = new int[n];
-        StringTokenizer st = new StringTokenizer(br.readLine());
-        for (int i = 0; i < n; i++) {
-            a[i] = Integer.parseInt(st.nextToken()); // Достаем очередное число, превращаем в int и кладем в массив
+        // Читаем входные данные из файла lcs-input.txt
+        String X, Y;
+        try (BufferedReader reader = new BufferedReader(new FileReader("lcs-input.txt"))) {
+            X = reader.readLine().trim();//первая последовательность
+            Y = reader.readLine().trim();//вторая последовательность
         }
-        br.close();
 
-        int[] dp = new int[n]; // хранит максимальную длину возрастающей подпоследовательности,
-        // которая ОБЯЗАТЕЛЬНО заканчивается на текущем элементе a[i]
-        int[] prev = new int[n];// хранит ИНДЕКС предыдущего элемента в самой длинной цепочке
-        // Нужен чтобы потом пройти назад и восстановить саму последовательность
-        Arrays.fill(dp, 1); //заполняем весь массив dp единицами
-        Arrays.fill(prev, -1); // Изначально хз откуда пришли (предыдущего элемента нет), поэтому пишем -1
+        int n = X.length();
+        int m = Y.length();
 
-        int maxLen = 1; // Переменная для хранения длины самой длинной найденной цепочки
-        int bestEnd = 0; // Индекс (позиция в массиве), на котором заканчивается самая длинная цепочка
+        // dp[i][j] — длина НОП для X[0..i-1] и Y[0..j-1]
+        int[][] dp = new int[n + 1][m + 1];
 
-        for (int i = 0; i < n; i++) {
-            for (int j = 0; j < i; j++) {
-                if (a[i] > a[j]) {
-                    // Если можем продлить, и это дает строго большую длину
-                    if (dp[j] + 1 > dp[i]) {
-                        dp[i] = dp[j] + 1;
-                        prev[i] = j;
-                    }
-                    // Если длины равны, мы НЕ обновляем prev[i].
-                    // Благодаря этому сохраняется самый первый (самый левый) вариант
+        for (int i = 1; i <= n; i++) {
+            for (int j = 1; j <= m; j++) {
+                if (X.charAt(i - 1) == Y.charAt(j - 1)) {
+                    dp[i][j] = dp[i - 1][j - 1] + 1;
+                } else {
+                    dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
                 }
             }
-            if (dp[i] > maxLen) {
-                maxLen = dp[i];
-                bestEnd = i;
-            } else if (dp[i] == maxLen) {
-                // Если нашли еще одну последовательность такой же длины,
-                // можно оставить первую (или обновить на последнюю - зависит от задачи).
-                // В данном случае оставляем первую, чтобы не ломать ответ.
-            }
         }
 
-        // Восстановление ответа
-        int[] res = new int[maxLen];
-        int curr = bestEnd;
-        for (int i = maxLen - 1; i >= 0; i--) {
-            res[i] = a[curr];
-            curr = prev[curr];
-        }
-
-        // Запись в файл
-        BufferedWriter bw = new BufferedWriter(new FileWriter("lis-output.txt"));
-        bw.write(String.valueOf(maxLen));
-        bw.newLine();
-        for (int i = 0; i < maxLen; i++) {
-            bw.write(String.valueOf(res[i]));
-            if (i < maxLen - 1) bw.write(" ");
-        }
-        bw.newLine();
-        bw.close();
+        // Выводим длину наибольшей общей подпоследовательности
+        System.out.println(dp[n][m]);
     }
 }
